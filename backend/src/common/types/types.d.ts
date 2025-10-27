@@ -1,4 +1,4 @@
-import { ZodSchema } from "zod";
+import { ZodSchema } from 'zod';
 
 declare global {
   type ZodRequestSchemas = {
@@ -8,4 +8,4 @@ declare global {
   };
 }
 
-export {}
+export {};

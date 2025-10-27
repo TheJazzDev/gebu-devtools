@@ -1,1 +1,1 @@
-export * from './zod-schema.decorator'
+export * from './zod-schema.decorator';

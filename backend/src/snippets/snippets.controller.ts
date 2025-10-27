@@ -6,11 +6,14 @@ import {
   Patch,
   Param,
   Delete,
+  UseGuards,
 } from '@nestjs/common';
 import { SnippetsService } from './snippets.service';
 import { Prisma } from '@prisma/client';
+import { JwtAuthGuard } from '@/auth/guards/jwt-auth.guard';
 
 @Controller('snippets')
+@UseGuards(JwtAuthGuard)
 export class SnippetsController {
   constructor(private readonly snippetsService: SnippetsService) {}
 

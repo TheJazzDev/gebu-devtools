@@ -12,54 +12,87 @@ export class UsersService {
     this.logger.setContext(UsersService.name);
   }
 
-  async create(createUserDto: Prisma.UserCreateInput) {
-    try {
-      const user = await this.db.user.create({
-        data: createUserDto,
-      });
-
-      this.logger.log(`User created: ${user.id}`);
-
-      return user;
-    } catch (error) {
-      this.logger.error(`Database error creating user: ${error.message}`);
-      throw error;
-    }
-  }
-
-  async findAll() {
-    return this.db.user.findMany({
+  // Find user by ID (used by JWT strategy)
+  async findOne(id: string) {
+    const user = await this.db.user.findUnique({
+      where: { id },
       select: {
         id: true,
         email: true,
         userName: true,
+        avatar: true,
+        googleId: true,
+        githubId: true,
         createdAt: true,
-        updatedAt: true,
+        lastLogin: true,
       },
-    });
-  }
-
-  async findOne(id: string) {
-    const user = await this.db.user.findUnique({
-      where: { id },
     });
 
     if (!user) {
-      this.logger.error(`User not found: ${id}`);
-      throw new NotFoundException(`User with ID ${id} not found`);
+      this.logger.warn(`User not found: ${id}`);
+      throw new NotFoundException('User not found');
     }
 
     return user;
   }
 
-  async update(id: string, updateUserDto: Prisma.UserUpdateInput) {
-    return this.db.user.update({
-      where: { id },
-      data: updateUserDto,
-    });
+  // Update user profile
+  async update(id: string, updateDto: Prisma.UserUpdateInput) {
+    try {
+      const user = await this.db.user.update({
+        where: { id },
+        data: {
+          ...updateDto,
+          updatedAt: new Date(),
+        },
+      });
+
+      this.logger.log(`User profile updated: ${id}`);
+
+      return user;
+    } catch (error) {
+      this.logger.error(`Failed to update user ${id}: ${error.message}`);
+      throw error;
+    }
   }
 
+  // Delete user account
   async remove(id: string) {
-    return this.db.user.delete({ where: { id } });
+    try {
+      this.logger.warn(`Deleting user account: ${id}`);
+
+      const result = await this.db.user.delete({
+        where: { id },
+      });
+
+      this.logger.log(`User account deleted: ${id}`);
+
+      return result;
+    } catch (error) {
+      this.logger.error(`Failed to delete user ${id}: ${error.message}`);
+      throw error;
+    }
+  }
+
+  // Get user statistics
+  async getStats(userId: string) {
+    try {
+      const [snippetCount, tagCount, collectionCount] = await Promise.all([
+        this.db.snippet.count({ where: { userId } }),
+        this.db.tag.count({ where: { userId } }),
+        this.db.collection.count({ where: { userId } }),
+      ]);
+
+      return {
+        tags: tagCount,
+        snippets: snippetCount,
+        collections: collectionCount,
+      };
+    } catch (error) {
+      this.logger.error(
+        `Failed to get stats for user ${userId}: ${error.message}`,
+      );
+      throw error;
+    }
   }
 }

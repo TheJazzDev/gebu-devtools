@@ -1,56 +1,45 @@
 import {
   Controller,
   Get,
-  Post,
-  Body,
   Patch,
-  Param,
   Delete,
-  Ip,
+  Body,
+  UseGuards,
+  Req,
 } from '@nestjs/common';
+import { type Request } from 'express';
+import { JwtAuthGuard } from '@/auth/guards/jwt-auth.guard';
 import { UsersService } from './users.service';
-import {
-  createUserSchema,
-  paramSchema,
-  updateUserSchema,
-} from './schema/user.schema';
-import { ZodSchemaDecorator } from '@/common/decorators';
-import { Prisma } from '@prisma/client';
 
-// @SkipThrottle()
 @Controller('users')
+@UseGuards(JwtAuthGuard)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  @Post()
-  @ZodSchemaDecorator({ body: createUserSchema })
-  create(@Body() createUserDto: Prisma.UserCreateInput) {
-    return this.usersService.create(createUserDto);
+  // Get current user profile
+  @Get('me')
+  getCurrentUser(@Req() req: Request) {
+    return req.user;
   }
 
-  // @SkipThrottle({ default: false })
-  @Get()
-  findAll() {
-    return this.usersService.findAll();
+  // Update current user profile
+  @Patch('me')
+  updateProfile(@Body() updateDto: { userName?: string }, @Req() req: Request) {
+    const user = req.user as any;
+    return this.usersService.update(user.id, updateDto);
   }
 
-  @Get(':id')
-  @ZodSchemaDecorator({ params: paramSchema })
-  findOne(@Param('id') id: string) {
-    return this.usersService.findOne(id);
+  // Delete account
+  @Delete('me')
+  deleteAccount(@Req() req: Request) {
+    const user = req.user as any;
+    return this.usersService.remove(user.id);
   }
 
-  @Patch(':id')
-  @ZodSchemaDecorator({ body: updateUserSchema, params: paramSchema })
-  update(
-    @Param('id') id: string,
-    @Body() updateUserDto: Prisma.UserUpdateInput,
-  ) {
-    return this.usersService.update(id, updateUserDto);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.usersService.remove(id);
+  // Get user stats (optional)
+  @Get('me/stats')
+  getStats(@Req() req: Request) {
+    const user = req.user as any;
+    return this.usersService.getStats(user.id);
   }
 }

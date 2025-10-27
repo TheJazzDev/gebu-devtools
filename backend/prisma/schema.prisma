@@ -16,31 +16,67 @@ datasource db {
 model User {
   id        String   @id @default(uuid())
   email     String   @unique
-  password  String
-  userName  String?
+  firstName  String
+  lastName   String
+  userName  String
+  avatar    String
+
+  // OAuth identifiers
+  googleId  String?  @unique
+  githubId  String?  @unique
+
+  // Metadata
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  lastLogin DateTime @default(now())
+
+   // Relations
   snippets  Snippet[]
+  tags      Tag[]
+  collections Collection[]
 }
 
 model Snippet {
   id          String   @id @default(uuid())
   title       String
   description String?
-  code        String
+  code        String   @db.Text
   language    String?
   isFavorite  Boolean  @default(false)
   userId      String
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   tags        Tag[]
+  collections Collection[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([userId]) // Index for faster queries
+  @@index([createdAt]) // Index for sorting
 }
 
 model Tag {
   id        String    @id @default(uuid())
   name      String
+  userId    String    // Tags belong to specific users
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   snippets  Snippet[]
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
+
+  @@unique([userId, name]) // User can't have duplicate tag names
+  @@index([userId]) // Index for faster queries
+}
+
+model Collection {
+  id          String    @id @default(uuid())
+  name        String
+  description String?
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  snippets    Snippet[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([userId, name]) // User can't have duplicate collection names
+  @@index([userId])
 }
